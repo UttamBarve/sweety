@@ -10,8 +10,13 @@ const envSchema = z.object({
     "test"
   ]).default("development"),
 
-  CLIENT_ORIGIN: z.string().url().default("http://localhost:5173"),
+  DATABASE_URL: z.string().url(),
+  TEST_DATABASE_URL: z.string().url(),
 
+  JWT_SECRET: z.string().min(32),
+  JWT_EXPIRES_IN: z.string().default("8h"),
+
+  CLIENT_ORIGIN: z.string().url().default("http://localhost:5173"),
   APP_TIMEZONE: z.string().default("Asia/Kolkata"),
 });
 
