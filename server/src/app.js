@@ -3,7 +3,9 @@ import cors from "cors";
 
 import { env } from "./config/env.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
+
 import authRoutes from "./routes/auth.routes.js";
+import readingRoutes from "./routes/reading.routes.js";
 
 const app = express();
 
@@ -23,6 +25,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/readings", readingRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
