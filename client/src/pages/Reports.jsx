@@ -12,6 +12,7 @@ import {
 import Loading from "../components/common/Loading.jsx";
 import ReportSummary from "../components/reports/ReportSummary.jsx";
 import ReadingList from "../components/readings/ReadingList.jsx";
+import GlucoseChart from "../components/reports/GlucoseChart.jsx";
 
 const REPORT_TYPES = [
   {
@@ -37,7 +38,6 @@ export default function Reports() {
   );
 
   const [reportType, setReportType] = useState("daily");
-
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -93,7 +93,6 @@ export default function Reports() {
 
   const handleDateChange = (event) => {
     const date = event.target.value;
-
     if (date === selectedDate) return;
 
     setLoading(true);
@@ -139,7 +138,6 @@ export default function Reports() {
       </section>
 
       <section className="surface-card p-5">
-
         <h2 className="mb-4 text-sm font-semibold text-slate-600">
           Report type
         </h2>
@@ -172,7 +170,6 @@ export default function Reports() {
             selected date's month.
           </p>
         )}
-
       </section>
 
       {loading && (
@@ -181,7 +178,6 @@ export default function Reports() {
 
       {!loading && error && (
         <div className="surface-card p-5">
-
           <div className="error-message" role="alert">
             {error}
           </div>
@@ -196,14 +192,12 @@ export default function Reports() {
               Try again
             </button>
           )}
-
         </div>
       )}
 
       {!loading && !error && report && (
         <>
           <section className="surface-card p-5">
-
             <h2 className="text-xl font-semibold">
               {reportTitle}
             </h2>
@@ -213,14 +207,12 @@ export default function Reports() {
                 ? formatDisplayDate(report.startDate)
                 : `${formatDisplayDate(report.startDate)} – ${formatDisplayDate(report.endDate)}`}
             </p>
-
           </section>
 
           <ReportSummary summary={report.summary} />
 
           {report.summary.count === 0 && (
             <div className="surface-card py-10 text-center">
-
               <h3 className="font-semibold">
                 No readings recorded
               </h3>
@@ -228,16 +220,18 @@ export default function Reports() {
               <p className="mt-2 text-sm text-slate-500">
                 There are no glucose readings for this period.
               </p>
-
             </div>
           )}
+
+          {reportType !== "daily" &&
+            report.summary.count > 0 && (
+              <GlucoseChart data={report.trend} />
+            )}
 
           {reportType === "daily" &&
             report.readings.length > 0 && (
               <section className="surface-card overflow-hidden">
-
                 <div className="border-b border-slate-100 p-5">
-
                   <h2 className="text-lg font-semibold">
                     Individual readings
                   </h2>
@@ -245,16 +239,13 @@ export default function Reports() {
                   <p className="mt-1 text-sm text-slate-500">
                     All readings recorded on the selected date.
                   </p>
-
                 </div>
 
                 <ReadingList readings={report.readings} />
-
               </section>
             )}
         </>
       )}
-
     </div>
   );
 }
