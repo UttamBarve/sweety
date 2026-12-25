@@ -16,9 +16,21 @@ export default function AppLayout() {
     navigate("/login", { replace: true });
   };
 
+  const links = [
+    {
+      to: "/dashboard",
+      label: "Dashboard",
+    },
+    {
+      to: "/readings",
+      label: "Readings",
+    },
+  ];
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
+
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
 
           <Link
@@ -36,14 +48,17 @@ export default function AppLayout() {
             aria-label="Main navigation"
             className="order-3 flex w-full gap-1 sm:order-none sm:w-auto"
           >
-            <NavLink
-              to="/dashboard"
-              className={({ isActive }) =>
-                `nav-link ${isActive ? "active" : ""}`
-              }
-            >
-              Dashboard
-            </NavLink>
+            {links.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                className={({ isActive }) =>
+                  `nav-link ${isActive ? "active" : ""}`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
           </nav>
 
           <div className="flex items-center gap-3">
@@ -59,6 +74,7 @@ export default function AppLayout() {
               Sign out
             </button>
           </div>
+
         </div>
       </header>
 

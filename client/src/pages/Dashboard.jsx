@@ -11,9 +11,11 @@ import {
 } from "../utils/date.js";
 
 import { READING_SLOTS } from "../utils/readings.js";
+import useDeleteReading from "../hooks/useDeleteReading.js";
 
 import Loading from "../components/common/Loading.jsx";
 import ReportSummary from "../components/reports/ReportSummary.jsx";
+import ReadingForm from "../components/readings/ReadingForm.jsx";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -25,7 +27,27 @@ export default function Dashboard() {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
+  const [message, setMessage] = useState("");
+
+  const [editor, setEditor] = useState(null);
+  const [refreshCount, setRefreshCount] = useState(0);
+
+  const refresh = () => {
+    setLoading(true);
+    setRefreshCount((previous) => previous + 1);
+  };
+
+  const {
+    removeReading,
+    deletingId,
+    deleteError,
+    clearDeleteError,
+  } = useDeleteReading(() => {
+    setMessage("Reading deleted successfully.");
+    refresh();
+  });
+
+  const busy = Boolean(editor || deletingId);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,10 +81,51 @@ export default function Dashboard() {
     loadDashboard();
 
     return () => controller.abort();
-  }, [selectedDate, retryCount]);
+  }, [selectedDate, refreshCount]);
+
+  const openCreate = (slot) => {
+    setMessage("");
+    clearDeleteError();
+
+    setEditor({
+      reading: null,
+      date: selectedDate,
+      slot,
+    });
+  };
+
+  const openEdit = (reading) => {
+    setMessage("");
+    clearDeleteError();
+
+    setEditor({
+      reading,
+      date: reading.date,
+      slot: reading.slot,
+    });
+  };
+
+  const handleSaved = (reading) => {
+    setMessage(
+      editor?.reading
+        ? "Reading updated successfully."
+        : "Reading added successfully."
+    );
+
+    setEditor(null);
+    setSelectedDate(reading.date);
+    refresh();
+  };
+
+  const availableSlots = READING_SLOTS.filter(
+    (slot) =>
+      !report?.readings.some(
+        (reading) => reading.slot === slot.value
+      )
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
 
       <section className="flex flex-wrap items-end justify-between gap-5">
         <div>
@@ -75,27 +138,78 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div>
-          <label htmlFor="dashboard-date" className="field-label">
-            Selected date
-          </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label
+              htmlFor="dashboard-date"
+              className="field-label"
+            >
+              Selected date
+            </label>
 
-          <input
-            id="dashboard-date"
-            type="date"
-            className="field"
-            value={selectedDate}
-            min="0001-01-01"
-            max={getTodayDate()}
-            onChange={(event) => {
-              if (event.target.value) {
-                setLoading(true);
-                setSelectedDate(event.target.value);
-              }
-            }}
-          />
+            <input
+              id="dashboard-date"
+              type="date"
+              className="field"
+              value={selectedDate}
+              min="0001-01-01"
+              max={getTodayDate()}
+              disabled={busy}
+              onChange={(event) => {
+                const date = event.target.value;
+
+                if (date && date !== selectedDate) {
+                  setMessage("");
+                  clearDeleteError();
+                  setLoading(true);
+                  setSelectedDate(date);
+                }
+              }}
+            />
+          </div>
+
+          <button
+            className="btn-primary"
+            disabled={
+              busy ||
+              loading ||
+              !report ||
+              availableSlots.length === 0
+            }
+            onClick={() =>
+              openCreate(availableSlots[0].value)
+            }
+          >
+            + Add reading
+          </button>
         </div>
       </section>
+
+      {message && (
+        <div className="success-message" role="status">
+          {message}
+        </div>
+      )}
+
+      {deleteError && (
+        <div className="error-message" role="alert">
+          {deleteError}
+        </div>
+      )}
+
+      {editor && (
+        <ReadingForm
+          key={
+            editor.reading?.id ??
+            `new-${editor.date}-${editor.slot}`
+          }
+          reading={editor.reading}
+          initialDate={editor.date}
+          initialSlot={editor.slot}
+          onSaved={handleSaved}
+          onCancel={() => setEditor(null)}
+        />
+      )}
 
       {loading && (
         <Loading message="Loading your readings..." />
@@ -109,9 +223,7 @@ export default function Dashboard() {
 
           <button
             className="btn-secondary mt-4"
-            onClick={() =>
-              setRetryCount((previous) => previous + 1)
-            }
+            onClick={refresh}
           >
             Try again
           </button>
@@ -123,11 +235,10 @@ export default function Dashboard() {
           <ReportSummary summary={report.summary} />
 
           <section className="surface-card p-5 sm:p-7">
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold">
-                  Daily readings
-                </h2>
+                <h2 className="text-xl font-semibold">Daily readings</h2>
 
                 <p className="mt-1 text-sm text-slate-500">
                   {formatDisplayDate(selectedDate)}
@@ -156,6 +267,7 @@ export default function Dashboard() {
             </div>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
               {READING_SLOTS.map((slot) => {
                 const reading = report.readings.find(
                   (item) => item.slot === slot.value
@@ -179,22 +291,56 @@ export default function Dashboard() {
                         <p className="mt-1 text-xs text-slate-500">
                           mg/dL
                         </p>
+
+                        <div className="mt-4 flex gap-2">
+                          <button
+                            className="rounded-md px-2 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+                            onClick={() => openEdit(reading)}
+                            disabled={busy}
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            className="rounded-md px-2 py-2 text-sm font-medium text-red-700 hover:bg-red-50"
+                            onClick={() => {
+                              setMessage("");
+                              removeReading(reading);
+                            }}
+                            disabled={busy}
+                          >
+                            {deletingId === reading.id
+                              ? "Deleting..."
+                              : "Delete"}
+                          </button>
+                        </div>
                       </>
                     ) : (
-                      <p className="mt-4 text-sm text-slate-400">
-                        No reading recorded
-                      </p>
+                      <>
+                        <p className="mt-5 text-sm text-slate-400">
+                          No reading recorded
+                        </p>
+
+                        <button
+                          className="btn-secondary mt-5 w-full"
+                          disabled={busy}
+                          onClick={() => openCreate(slot.value)}
+                        >
+                          + Add
+                        </button>
+                      </>
                     )}
                   </div>
                 );
               })}
             </div>
 
-            {report.summary.count === 0 && (
-              <p className="mt-5 text-center text-sm text-slate-500">
-                There are no readings for this date.
+            {report.summary.count === 4 && (
+              <p className="mt-5 text-center text-sm font-medium text-emerald-700">
+                All four readings have been recorded.
               </p>
             )}
+
           </section>
         </>
       )}

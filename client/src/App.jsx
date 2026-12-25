@@ -17,6 +17,7 @@ import Loading from "./components/common/Loading.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Readings from "./pages/Readings.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
@@ -88,7 +89,17 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+
+          <Route
+            path="/dashboard"
+            element={<Dashboard />}
+          />
+
+          <Route
+            path="/readings"
+            element={<Readings />}
+          />
+
         </Route>
       </Route>
 
