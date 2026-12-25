@@ -25,6 +25,10 @@ export default function AppLayout() {
       to: "/readings",
       label: "Readings",
     },
+    {
+      to: "/reports",
+      label: "Reports",
+    },
   ];
 
   return (

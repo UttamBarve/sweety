@@ -18,6 +18,7 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Readings from "./pages/Readings.jsx";
+import Reports from "./pages/Reports.jsx";
 import NotFound from "./pages/NotFound.jsx";
 
 export default function App() {
@@ -98,6 +99,11 @@ export default function App() {
           <Route
             path="/readings"
             element={<Readings />}
+          />
+
+          <Route
+            path="/reports"
+            element={<Reports />}
           />
 
         </Route>
