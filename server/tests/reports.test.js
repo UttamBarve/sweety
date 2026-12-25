@@ -234,6 +234,7 @@ describe("Month-to-date reports", () => {
 
     expect(response.body.data).toEqual({
       type: "mtd",
+      trend: expect.any(Array),
       startDate: "2024-02-01",
       endDate: "2024-02-15",
       summary: {
@@ -255,6 +256,7 @@ describe("Month-to-date reports", () => {
 
     expect(response.body.data).toEqual({
       type: "mtd",
+      trend: expect.any(Array),
       startDate: "2024-02-01",
       endDate: "2024-02-01",
       summary: {
@@ -276,6 +278,7 @@ describe("Month-to-date reports", () => {
 
     expect(response.body.data).toEqual({
       type: "mtd",
+      trend: expect.any(Array),
       startDate: "2024-06-01",
       endDate: "2024-06-10",
       summary: emptySummary,
@@ -294,6 +297,7 @@ describe("Monthly reports", () => {
 
     expect(response.body.data).toEqual({
       type: "monthly",
+      trend: expect.any(Array),
       startDate: "2024-02-01",
       endDate: "2024-02-29",
       summary: {
@@ -315,6 +319,7 @@ describe("Monthly reports", () => {
 
     expect(response.body.data).toEqual({
       type: "monthly",
+      trend: expect.any(Array),
       startDate: "2024-01-01",
       endDate: "2024-01-31",
       summary: {
@@ -336,6 +341,7 @@ describe("Monthly reports", () => {
 
     expect(response.body.data).toEqual({
       type: "monthly",
+      trend: expect.any(Array),
       startDate: "2023-12-01",
       endDate: "2023-12-31",
       summary: {
@@ -357,6 +363,7 @@ describe("Monthly reports", () => {
 
     expect(response.body.data).toEqual({
       type: "monthly",
+      trend: expect.any(Array),
       startDate: "2025-02-01",
       endDate: "2025-02-28",
       summary: {
@@ -378,6 +385,7 @@ describe("Monthly reports", () => {
 
     expect(response.body.data).toEqual({
       type: "monthly",
+      trend: expect.any(Array),
       startDate: "2024-04-01",
       endDate: "2024-04-30",
       summary: {
@@ -399,6 +407,7 @@ describe("Monthly reports", () => {
 
     expect(response.body.data).toEqual({
       type: "monthly",
+      trend: expect.any(Array),
       startDate: "2024-07-01",
       endDate: "2024-07-31",
       summary: emptySummary,

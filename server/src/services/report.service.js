@@ -8,7 +8,6 @@ import {
 
 import { getReadings } from "./reading.service.js";
 
-// Calculates an average rounded to one decimal place.
 const calculateAverage = (total, count) => {
   if (count === 0) {
     return null;
@@ -17,7 +16,7 @@ const calculateAverage = (total, count) => {
   return Math.round((total * 10) / count) / 10;
 };
 
-// Calculates statistics from individual readings.
+// Statistics for individual readings.
 const summarizeReadings = (readings) => {
   const count = readings.length;
 
@@ -45,13 +44,15 @@ const summarizeReadings = (readings) => {
   };
 };
 
-// Uses database aggregation for date-range reports.
+// Aggregate readings by calendar date.
 const aggregateReadings = async (
   userId,
   startDate,
   endDate
 ) => {
-  const result = await prisma.reading.aggregate({
+  const rows = await prisma.reading.groupBy({
+    by: ["date"],
+
     where: {
       userId,
       date: {
@@ -75,20 +76,75 @@ const aggregateReadings = async (
     _count: {
       _all: true,
     },
+
+    orderBy: {
+      date: "asc",
+    },
   });
 
-  const count = result._count._all;
+  const count = rows.reduce(
+    (total, row) => total + row._count._all,
+    0
+  );
+
+  const total = rows.reduce(
+    (sum, row) => sum + (row._sum.value ?? 0),
+    0
+  );
+
+  const summary = {
+    highest:
+      count > 0
+        ? Math.max(...rows.map((row) => row._max.value))
+        : null,
+
+    lowest:
+      count > 0
+        ? Math.min(...rows.map((row) => row._min.value))
+        : null,
+
+    average: calculateAverage(total, count),
+    count,
+  };
+
+  // Index aggregated readings by date.
+  const readingsByDate = new Map(
+    rows.map((row) => [
+      formatDate(row.date),
+      {
+        average: calculateAverage(
+          row._sum.value ?? 0,
+          row._count._all
+        ),
+        count: row._count._all,
+      },
+    ])
+  );
+
+  // Include dates without readings as empty chart points.
+  const trend = [];
+
+  const currentDate = toDatabaseDate(startDate);
+  const lastDate = toDatabaseDate(endDate);
+
+  while (currentDate <= lastDate) {
+    const date = formatDate(currentDate);
+    const reading = readingsByDate.get(date);
+
+    trend.push({
+      date,
+      average: reading?.average ?? null,
+      count: reading?.count ?? 0,
+    });
+
+    currentDate.setUTCDate(
+      currentDate.getUTCDate() + 1
+    );
+  }
 
   return {
-    highest: result._max.value,
-    lowest: result._min.value,
-
-    average: calculateAverage(
-      result._sum.value ?? 0,
-      count
-    ),
-
-    count,
+    summary,
+    trend,
   };
 };
 
@@ -118,7 +174,7 @@ export const getMtdReport = async (
   const startDate = `${selectedDate.slice(0, 7)}-01`;
   const endDate = selectedDate;
 
-  const summary = await aggregateReadings(
+  const { summary, trend } = await aggregateReadings(
     userId,
     startDate,
     endDate
@@ -129,6 +185,7 @@ export const getMtdReport = async (
     startDate,
     endDate,
     summary,
+    trend,
   };
 };
 
@@ -163,7 +220,7 @@ export const getMonthlyReport = async (
   const startDate = formatDate(previousMonthStart);
   const endDate = formatDate(previousMonthEnd);
 
-  const summary = await aggregateReadings(
+  const { summary, trend } = await aggregateReadings(
     userId,
     startDate,
     endDate
@@ -174,5 +231,6 @@ export const getMonthlyReport = async (
     startDate,
     endDate,
     summary,
+    trend,
   };
 };
