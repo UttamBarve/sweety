@@ -15,7 +15,6 @@ const SLOTS = [
   "AFTER_LUNCH",
   "AFTER_DINNER",
 ];
-
 const verifyEnvironment = () => {
   const databaseUrl = new URL(env.DATABASE_URL);
 
@@ -23,17 +22,21 @@ const verifyEnvironment = () => {
     databaseUrl.hostname
   );
 
-  if (
-    env.NODE_ENV !== "development" ||
-    !isLocal ||
-    databaseUrl.pathname !== "/sweety"
-  ) {
-    throw new Error(
-      "Seeding is allowed only on the local sweety development database."
-    );
+  const hostedDemo = process.argv.includes("--hosted-demo");
+
+  const isAllowed = hostedDemo
+    ? env.NODE_ENV === "production" &&
+      databaseUrl.hostname.endsWith(".neon.tech") &&
+      !databaseUrl.hostname.includes("-pooler") &&
+      databaseUrl.pathname === "/sweety"
+    : env.NODE_ENV === "development" &&
+      isLocal &&
+      databaseUrl.pathname === "/sweety";
+
+  if (!isAllowed) {
+    throw new Error("Database seeding is not allowed in this environment.");
   }
 };
-
 const generateReadings = (userId) => {
   const today = toDatabaseDate(getTodayDate());
 
