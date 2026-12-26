@@ -4,6 +4,45 @@ Sweety is a full-stack web application that allows users to record, manage and a
 
 Built as a technical assignment for Kenpath's Junior Full Stack Developer – JavaScript & AI position.
 
+## Live Demo
+
+- **Frontend:** https://sweety-uttambarve.vercel.app/
+- **Backend:** https://sweety-api-2bpt.onrender.com
+- **API Health Check:** https://sweety-api-2bpt.onrender.com/api/health
+- **GitHub:** https://github.com/UttamBarve/sweety
+
+### Demo Credentials
+
+| Field | Value |
+| --- | --- |
+| Email | demo@sweety.example |
+| Password | SweetyDemo123 |
+
+The live demo contains fictional glucose readings.
+
+The backend is hosted on Render's free tier, so the first request
+after inactivity may take longer than usual.
+
+## Screenshots
+
+### Login
+
+![Login](screenshots/Login.png)
+
+### Dashboard
+
+![Dashboard](screenshots/Dashboard.png)
+
+### Reading History
+
+![Reading History](screenshots/Reading%20History.png)
+
+### Reports
+
+![Report 1](screenshots/Report_1.png)
+
+![Report 2](screenshots/Report_2.png)
+
 ## Features
 
 - User registration and JWT-based authentication.

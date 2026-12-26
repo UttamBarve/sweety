@@ -1,46 +1,49 @@
 # Sweety — Development Progress
 
 Last updated: 26 December 2026
-Submission deadline: 27 December 2026
 
-## Completed
+## Completed Phases
 
-- [x] Phase 1 — Project initialization and PostgreSQL setup
+- [x] Phase 1 — Project initialization
 - [x] Phase 2 — Authentication
-- [x] Phase 3 — Reading CRUD and validation
-- [x] Phase 4 — Daily, MTD and monthly reports
+- [x] Phase 3 — Reading management and validation
+- [x] Phase 4 — Reports
 - [x] Phase 5 — React frontend
 - [x] Phase 6A — Glucose trend charts
 - [x] Phase 6B — Server-side pagination
 - [x] Phase 6C — Frontend testing
-- [x] Phase 7A — Demo account and database seeding
+- [x] Phase 7A — Demo database seeding
+- [x] Phase 7B — Testing and documentation
+- [x] Phase 7C — Full-stack deployment
 
-## Phase 7B — Final Testing and Documentation
+## Deployment
 
-- [x] Backend tests: 108/108 passed
-- [x] Frontend tests: 20/20 passed
-- [x] Production build successful
-- [x] README documentation prepared
-- [x] Environment variable examples reviewed
-- [x] Final Git history and security review
-- [x] Final manual verification
+- Frontend: Vercel
+- Backend: Render
+- Database: Neon PostgreSQL
+- Live demo data: Seeded and verified
 
-## Remaining
+## Testing Results
 
-- [x] Phase 7C — Deploy PostgreSQL, backend and frontend
-- [x] Phase 7D — Screenshots and final submission
+- Backend: 108/108 passed
+- Frontend: 20/20 passed
+- Total: 128/128 passed
+- Production build: Successful
 
-## Decisions and Known Limitations
+## Phase 7D — Final Submission
+
+- [x] Screenshots captured
+- [x] Live links documented
+- [ ] Public GitHub repository verified
+- [ ] Assignment submitted
+
+## Known Limitations
 
 - Docker Compose intentionally skipped.
-- Demo seeding is restricted to the local development database.
-- Vite reports a chunk-size warning, but the production build succeeds.
-- Code splitting is deferred as a future optimization.
+- Free-tier backend cold starts.
+- Frontend bundle-size optimization deferred.
 
-## Test Summary
+## Project Status
 
-128 tests passing across 7 test files.
-
-## Next Step
-
-Complete the final security review and proceed with deployment.
+All mandatory features and three bonus features implemented.
+Application deployed and ready for final submission checks.
