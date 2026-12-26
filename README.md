@@ -26,22 +26,17 @@ after inactivity may take longer than usual.
 ## Screenshots
 
 ### Login
-
-![Login](screenshots/Login.png)
+![Login](Screenshots/Login.PNG)
 
 ### Dashboard
-
-![Dashboard](screenshots/Dashboard.png)
+![Dashboard](Screenshots/Dashboard.PNG)
 
 ### Reading History
-
-![Reading History](screenshots/Reading%20History.png)
+![Reading History](Screenshots/Reading%20History.PNG)
 
 ### Reports
-
-![Report 1](screenshots/Report_1.png)
-
-![Report 2](screenshots/Report_2.png)
+![Report 1](Screenshots/Report_1.PNG)
+![Report 2](Screenshots/Report_2.PNG)
 
 ## Features
 
