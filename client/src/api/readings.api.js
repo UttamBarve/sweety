@@ -12,15 +12,25 @@ export const getReadings = async (
   return response.data.data;
 };
 
+export const getPaginatedReadings = async (
+  filters = {},
+  { signal } = {}
+) => {
+  const response = await api.get("/readings", {
+    params: filters,
+    signal,
+  });
+
+  return response.data;
+};
+
 export const getReadingById = async (id) => {
   const response = await api.get(`/readings/${id}`);
-
   return response.data.data;
 };
 
 export const createReading = async (data) => {
   const response = await api.post("/readings", data);
-
   return response.data.data;
 };
 

@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 
-import { getReadings } from "../api/readings.api.js";
-import { getErrorMessage } from "../utils/error.js";
+import {
+  getPaginatedReadings,
+} from "../api/readings.api.js";
+
+import {
+  getErrorMessage,
+} from "../utils/error.js";
 
 import {
   getTodayDate,
@@ -14,6 +19,9 @@ import useDeleteReading from "../hooks/useDeleteReading.js";
 import ReadingForm from "../components/readings/ReadingForm.jsx";
 import ReadingList from "../components/readings/ReadingList.jsx";
 import Loading from "../components/common/Loading.jsx";
+import Pagination from "../components/common/Pagination.jsx";
+
+const PAGE_SIZE = 20;
 
 const initialFilterDraft = () => {
   const today = getTodayDate();
@@ -31,6 +39,9 @@ export default function Readings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
 
   const [draft, setDraft] = useState(initialFilterDraft);
   const [filters, setFilters] = useState({});
@@ -63,21 +74,47 @@ export default function Readings() {
       setLoading(true);
       setError("");
 
+      let redirecting = false;
+
       try {
-        const data = await getReadings(
-          filters,
-          { signal: controller.signal }
+        const result = await getPaginatedReadings(
+          {
+            ...filters,
+            page,
+            limit: PAGE_SIZE,
+          },
+          {
+            signal: controller.signal,
+          }
         );
 
-        if (!controller.signal.aborted) {
-          setReadings(data);
+        if (controller.signal.aborted) {
+          return;
         }
+
+        const lastPage = Math.max(
+          result.pagination.totalPages,
+          1
+        );
+
+        // Return to a valid page after deletion or editing.
+        if (page > lastPage) {
+          redirecting = true;
+          setPage(lastPage);
+          return;
+        }
+
+        setReadings(result.data);
+        setPagination(result.pagination);
       } catch (error) {
         if (!controller.signal.aborted) {
           setError(getErrorMessage(error));
         }
       } finally {
-        if (!controller.signal.aborted) {
+        if (
+          !controller.signal.aborted &&
+          !redirecting
+        ) {
           setLoading(false);
         }
       }
@@ -86,7 +123,18 @@ export default function Readings() {
     loadReadings();
 
     return () => controller.abort();
-  }, [filters, refreshCount]);
+  }, [filters, page, refreshCount]);
+
+  const handlePageChange = (nextPage) => {
+    if (busy || loading || nextPage === page) {
+      return;
+    }
+
+    setMessage("");
+    clearDeleteError();
+    setLoading(true);
+    setPage(nextPage);
+  };
 
   const handleFilterChange = (event) => {
     const { name, value } = event.target;
@@ -120,12 +168,16 @@ export default function Readings() {
         !isValidDate(draft.startDate) ||
         !isValidDate(draft.endDate)
       ) {
-        setFilterError("Please enter valid start and end dates.");
+        setFilterError(
+          "Please enter valid start and end dates."
+        );
         return;
       }
 
       if (draft.startDate > draft.endDate) {
-        setFilterError("Start date cannot be after end date.");
+        setFilterError(
+          "Start date cannot be after end date."
+        );
         return;
       }
 
@@ -137,6 +189,7 @@ export default function Readings() {
 
     setMessage("");
     setLoading(true);
+    setPage(1);
     setFilters(updatedFilters);
   };
 
@@ -145,6 +198,7 @@ export default function Readings() {
     setFilterError("");
     setMessage("");
     setLoading(true);
+    setPage(1);
     setFilters({});
   };
 
@@ -190,6 +244,10 @@ export default function Readings() {
         ? `${savedMessage} It is outside the current date filter.`
         : savedMessage
     );
+
+    if (!editor?.reading) {
+      setPage(1);
+    }
 
     setEditor(null);
     refresh();
@@ -262,10 +320,7 @@ export default function Readings() {
           </div>
         )}
 
-        <form
-          onSubmit={applyFilters}
-          noValidate
-        >
+        <form onSubmit={applyFilters} noValidate>
           <fieldset
             disabled={busy}
             className="flex flex-wrap items-end gap-4"
@@ -386,7 +441,7 @@ export default function Readings() {
 
           {!loading && !error && (
             <span className="text-sm text-slate-500">
-              {readings.length} readings
+              {pagination?.total ?? 0} readings
             </span>
           )}
         </div>
@@ -419,6 +474,14 @@ export default function Readings() {
           />
         )}
       </section>
+
+      {!loading && !error && pagination && (
+        <Pagination
+          pagination={pagination}
+          onPageChange={handlePageChange}
+          loading={busy}
+        />
+      )}
     </div>
   );
 }
