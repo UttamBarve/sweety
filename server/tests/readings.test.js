@@ -607,3 +607,212 @@ describe("Authentication and reading ownership", () => {
     expect(storedReading.userId).toBe(userA.user.id);
   });
 });
+
+describe("Reading pagination", () => {
+  it("uses default pagination of 20 readings", async () => {
+    await prisma.reading.createMany({
+      data: Array.from({ length: 21 }, (_, index) => ({
+        userId: userA.user.id,
+        date: new Date(Date.UTC(2024, 2, index + 1)),
+        slot: "MORNING",
+        value: 110,
+      })),
+    });
+
+    const response = await api("get");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(20);
+
+    expect(response.body.pagination).toEqual({
+      page: 1,
+      limit: 20,
+      total: 21,
+      totalPages: 2,
+    });
+  });
+
+  it("preserves chronological sorting across pages", async () => {
+    await createReading({ slot: "AFTER_DINNER" });
+    await createReading({ slot: "MORNING" });
+    await createReading({ slot: "AFTER_LUNCH" });
+    await createReading({ slot: "AFTER_BREAKFAST" });
+
+    await createReading({
+      date: "2024-02-28",
+    });
+
+    const first = await api(
+      "get",
+      `${BASE_URL}?page=1&limit=2`
+    );
+
+    const second = await api(
+      "get",
+      `${BASE_URL}?page=2&limit=2`
+    );
+
+    const third = await api(
+      "get",
+      `${BASE_URL}?page=3&limit=2`
+    );
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(third.status).toBe(200);
+
+    expect(
+      first.body.data.map((item) => item.slot)
+    ).toEqual([
+      "MORNING",
+      "AFTER_BREAKFAST",
+    ]);
+
+    expect(
+      second.body.data.map((item) => item.slot)
+    ).toEqual([
+      "AFTER_LUNCH",
+      "AFTER_DINNER",
+    ]);
+
+    expect(third.body.data).toHaveLength(1);
+
+    expect(third.body.data[0].date).toBe(
+      "2024-02-28"
+    );
+
+    expect(second.body.pagination).toEqual({
+      page: 2,
+      limit: 2,
+      total: 5,
+      totalPages: 3,
+    });
+  });
+
+  it("combines pagination with date and ownership filters", async () => {
+    await fillDailySlots();
+
+    await createReading({
+      date: "2024-03-01",
+    });
+
+    await createReading({}, userB.token);
+
+    const response = await api(
+      "get",
+      `${BASE_URL}?date=2024-02-29&page=2&limit=2`
+    );
+
+    expect(response.status).toBe(200);
+
+    expect(response.body.pagination).toEqual({
+      page: 2,
+      limit: 2,
+      total: 4,
+      totalPages: 2,
+    });
+
+    expect(
+      response.body.data.map((item) => item.slot)
+    ).toEqual([
+      "AFTER_LUNCH",
+      "AFTER_DINNER",
+    ]);
+  });
+
+  it("combines pagination with inclusive date ranges", async () => {
+    await createReading();
+
+    await createReading({
+      date: "2024-03-01",
+    });
+
+    await createReading({
+      date: "2024-03-02",
+    });
+
+    const response = await api(
+      "get",
+      `${BASE_URL}?startDate=2024-02-29&endDate=2024-03-01&page=1&limit=1`
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+
+    expect(response.body.data[0].date).toBe(
+      "2024-03-01"
+    );
+
+    expect(response.body.pagination).toEqual({
+      page: 1,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+    });
+  });
+
+  it("handles empty and out-of-range pages", async () => {
+    const empty = await api("get");
+
+    expect(empty.status).toBe(200);
+    expect(empty.body.data).toEqual([]);
+
+    expect(empty.body.pagination).toEqual({
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 0,
+    });
+
+    await createReading();
+
+    const response = await api(
+      "get",
+      `${BASE_URL}?page=2&limit=1`
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+
+    expect(response.body.pagination).toEqual({
+      page: 2,
+      limit: 1,
+      total: 1,
+      totalPages: 1,
+    });
+  });
+
+  it("does not affect daily reports", async () => {
+    await fillDailySlots();
+
+    const response = await api(
+      "get",
+      `/api/reports/daily?date=${sampleReading.date}`
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.readings).toHaveLength(4);
+    expect(response.body.data.summary.count).toBe(4);
+  });
+
+  it.each([
+    "page=0",
+    "page=-1",
+    "page=1.5",
+    "page=abc",
+    "page=9007199254740992",
+    "limit=0",
+    "limit=101",
+    "limit=2.5",
+    "limit=",
+    "page=1&page=2",
+  ])("rejects invalid pagination: %s", async (query) => {
+    const response = await api(
+      "get",
+      `${BASE_URL}?${query}`
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+  });
+});

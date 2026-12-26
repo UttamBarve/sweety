@@ -145,8 +145,8 @@ export const createReading = async (userId, data) => {
   }
 };
 
-// GET ALL READINGS
-export const getReadings = async (userId, filters) => {
+// Builds user-specific date filters.
+const buildReadingWhere = (userId, filters = {}) => {
   const where = { userId };
 
   if (filters.date) {
@@ -160,8 +160,13 @@ export const getReadings = async (userId, filters) => {
     };
   }
 
+  return where;
+};
+
+// GET ALL READINGS — used internally by reports.
+export const getReadings = async (userId, filters = {}) => {
   const readings = await prisma.reading.findMany({
-    where,
+    where: buildReadingWhere(userId, filters),
     select: readingFields,
     orderBy: {
       date: "desc",
@@ -185,6 +190,56 @@ export const getReadings = async (userId, filters) => {
   return readings.map(serializeReading);
 };
 
+// GET PAGINATED READINGS — used by reading history.
+export const getPaginatedReadings = async (
+  userId,
+  filters = {}
+) => {
+  const {
+    page = 1,
+    limit = 20,
+  } = filters;
+
+  const where = buildReadingWhere(userId, filters);
+
+  return prisma.$transaction(
+    async (tx) => {
+      const total = await tx.reading.count({ where });
+
+      const totalPages = Math.ceil(total / limit);
+
+      const readings =
+        totalPages > 0 && page <= totalPages
+          ? await tx.reading.findMany({
+              where,
+              select: readingFields,
+
+              orderBy: [
+                { date: "desc" },
+                { slot: "asc" },
+              ],
+
+              skip: (page - 1) * limit,
+              take: limit,
+            })
+          : [];
+
+      return {
+        data: readings.map(serializeReading),
+
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+        },
+      };
+    },
+    {
+      isolationLevel: "RepeatableRead",
+    }
+  );
+};
 // GET SINGLE READING
 export const getReadingById = async (userId, id) => {
   const reading = await findOwnedReading(userId, id);

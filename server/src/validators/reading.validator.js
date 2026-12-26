@@ -56,11 +56,43 @@ export const readingSchema = z.object({
   value: glucoseValueSchema,
 });
 
+// Validates positive integer query parameters.
+const paginationIntegerSchema = (
+  defaultValue,
+  maximum,
+  message
+) =>
+  z
+    .string({
+      invalid_type_error: message,
+    })
+    .regex(/^[1-9]\d*$/, message)
+    .transform(Number)
+    .pipe(
+      z.number()
+        .int(message)
+        .min(1, message)
+        .max(maximum, message)
+    )
+    .default(String(defaultValue));
+
 export const readingQuerySchema = z
   .object({
     date: calendarDateSchema.optional(),
     startDate: calendarDateSchema.optional(),
     endDate: calendarDateSchema.optional(),
+
+    page: paginationIntegerSchema(
+      1,
+      Number.MAX_SAFE_INTEGER,
+      "Page must be a positive integer."
+    ),
+
+    limit: paginationIntegerSchema(
+      20,
+      100,
+      "Limit must be an integer between 1 and 100."
+    ),
   })
   .superRefine((query, ctx) => {
     const { date, startDate, endDate } = query;

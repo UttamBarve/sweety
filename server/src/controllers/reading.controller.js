@@ -13,14 +13,14 @@ export const create = async (req, res) => {
 };
 
 export const list = async (req, res) => {
-  const readings = await readingService.getReadings(
+  const result = await readingService.getPaginatedReadings(
     req.user.id,
     req.validatedQuery
   );
 
   res.status(200).json({
     success: true,
-    data: readings,
+    ...result,
   });
 };
 
